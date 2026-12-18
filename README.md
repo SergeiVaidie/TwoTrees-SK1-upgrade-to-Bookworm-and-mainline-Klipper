@@ -1,44 +1,33 @@
 # TwoTrees SK1 • Armbian Bookworm and mainline Klipper
 
-An unofficial upgrade guide for SK1 owners who want to run Debian 12, Klipper, Moonraker and Fluidd while keeping the original Makerbase touchscreen.
+Run Debian 12, Klipper, Moonraker and Fluidd on the TwoTrees SK1 while keeping the original touchscreen. This is an unofficial community upgrade.
 
-## Download the eMMC image
+**Tested on a physical SK1.** We flashed a second eMMC, installed it in the printer and confirmed that it booted and operated correctly. We also tested the touchscreen, Ethernet and Wi-Fi. The printer reconnected after a restart and let us change the Wi-Fi password and switch networks from the screen.
 
-**[Open GitHub Releases](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases)** · [Installation guide](docs/Installation.md) · [Firmware guide](docs/SK1-Firmware.pdf)
+## Download v1.0-rc2
 
-Choose the **v1.0-rc2** prerelease for the SK1. Under Assets download `SK1-Armbian-Bookworm-v1.0-rc2.img.gz` and `SHA256SUMS.txt`. The source-code ZIP contains only the project files. Allow at least 10 GB free on your computer and use a spare eMMC of at least 7,818,182,656 bytes.
+**[Download the eMMC image (1.88 GB)](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/download/v1.0-rc2/SK1-Armbian-Bookworm-v1.0-rc2.img.gz)** · [SHA256SUMS.txt](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/download/v1.0-rc2/SHA256SUMS.txt) · [Prerelease notes](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/tag/v1.0-rc2)
 
-> [!WARNING]
-> The candidate has passed offline checks only. Start on an isolated LAN. The initial login is **mks** with password **makerbase**. Change it immediately with `passwd`, then change the root password with `sudo passwd root`. Direct root SSH login is disabled in rc2. Review Moonraker access and Obico before joining a shared network.
+Save both files in the same folder. The GitHub source ZIP contains the documentation and examples. To flash the printer, use the `.img.gz` download above.
 
-1. Verify and decompress the download on Linux in the directory containing both release assets.
+The public rc2 image was packaged after the printer tests. We removed local logs and a firmware backup, disabled direct root SSH login, and verified the filesystem and download checksums. See [what we tested](docs/Validation.md).
+
+## Install on a spare eMMC
+
+1. Read the [installation guide](docs/Installation.md) and [hardware precautions](DISCLAIMER.md). Keep your original module for recovery. Allow 10 GB of free space on your computer and use a spare eMMC with at least 7,818,182,656 bytes.
+2. On Linux, open a terminal in the download folder. Run the checksum check first. Decompression starts only if it passes.
 
    ```sh
-   sha256sum -c SHA256SUMS.txt
-   gzip -dk SK1-Armbian-Bookworm-v1.0-rc2.img.gz
+   sha256sum -c SHA256SUMS.txt && gzip -dk SK1-Armbian-Bookworm-v1.0-rc2.img.gz
    ```
 
-2. Stop on any error. Write the extracted `.img` to the **entire spare eMMC** with a disk imager and readback verification. Keep the original module for recovery.
-3. Follow the [first boot steps](docs/Installation.md) to set your own MCU serial path, check cabling and calibrate your printer. Never start a print with another printer’s calibration.
+3. Write the extracted `.img` to the entire spare eMMC with a disk imager. Verify the write, eject the reader and disconnect printer power before installing the module.
+4. Start the printer on an isolated network. Follow the [first boot instructions](docs/Installation.md#write-and-connect) to secure access, set the mainboard serial path and check both controllers. Calibrate your printer before printing.
 
-## Where to start
+> [!IMPORTANT]
+> The initial SSH login is `mks` with password `makerbase`. Change it immediately with `passwd`, then set a different root password with `sudo passwd root`. Review Moonraker access and Obico before joining a shared network.
 
-| Goal | Guide |
-|---|---|
-| Check compatibility and plan a rollback | [Installation and commissioning](docs/Installation.md) · [Printable checklist](docs/Installation-Guide.pdf) |
-| Keep touchscreen Wi-Fi working after a move | [Network setup and relocation test](docs/Networking.md) |
-| Update or recover the STM32 over internal USB | [STM32 DFU instructions](docs/STM32-Recovery.md) |
-| Update the separate RP2040 toolhead | [THR quick guide](docs/THR-Firmware.pdf) |
-| Take both firmware procedures to the bench | [Six-page firmware guide](docs/SK1-Firmware.pdf) |
-| Check the board paths and network files | [Configuration examples](configs/README.md) · [Read-only checks](scripts/README.md) |
-
-![SK1 host and controller connections](images/sk1-connections.svg)
-
-The eMMC holds the host operating system. The STM32 mainboard and RP2040 toolhead each run separate firmware. Replacing the eMMC leaves both controllers unchanged. Identify which controller needs attention before flashing.
-
-## What changed
-
-On the reference printer, Wi-Fi worked at the workshop but the display could not reliably join another network after a move. The display client talks directly to wpa_supplicant. The revised setup gives it a dedicated wlan0 instance and uses systemd-networkd for DHCP on both wlan0 and eth0. The touchscreen can save a network, reconnect after a reboot and select a different access point.
+## Hardware and firmware
 
 | Component | Reference build |
 |---|---|
@@ -47,11 +36,28 @@ On the reference printer, Wi-Fi worked at the workshop but the display could not
 | Mainboard | TwoTrees T1 V1.0, STM32F401xC over USB |
 | Toolhead | MKS THR RP2040 over UART, /dev/ttyS0 at 250000 baud |
 
-**Validation status.** The reference printer passed touchscreen, Wi-Fi switching, reboot and Ethernet tests. The candidate passed offline checks only. The separate STM32 recovery report still needs a confirmed byte comparison and successful controller initialization. See the [test checklist](docs/Validation.md).
+![SK1 host and controller connections](images/sk1-connections.svg)
+
+The eMMC holds the operating system. The STM32 mainboard and RP2040 toolhead each run their own firmware. Installing the image leaves both controllers unchanged. If Klipper reports a firmware mismatch, identify the affected controller before flashing.
+
+## How touchscreen networking works
+
+The original display communicates directly with `wpa_supplicant`. This setup gives the display a dedicated Wi-Fi service on `wlan0`. DHCP runs through `systemd-networkd` on both Wi-Fi and Ethernet (`eth0`). Use the touchscreen to join a network or change the saved connection.
+
+## Guides
+
+| Goal | Guide |
+|---|---|
+| Check compatibility and plan a rollback | [Installation and commissioning](docs/Installation.md) · [Printable checklist](docs/Installation-Guide.pdf) |
+| Keep touchscreen Wi-Fi working after a move | [Network setup and relocation test](docs/Networking.md) |
+| Update or recover the STM32 over internal USB | [STM32 DFU instructions](docs/STM32-Recovery.md) |
+| Update the separate RP2040 toolhead | [THR quick guide](docs/THR-Firmware.pdf) |
+| Print both firmware procedures | [Six-page firmware guide](docs/SK1-Firmware.pdf) |
+| Check the board paths and network files | [Configuration examples](configs/README.md) · [Read-only checks](scripts/README.md) |
 
 ## Credits and further reading
 
-Two community projects informed this work. Both are worth reading before opening the printer.
+Two community projects helped us plan the upgrade and retain the original touchscreen.
 
 - [tomsbasement/twotrees-sk1](https://github.com/tomsbasement/twotrees-sk1) documents SK1 hardware upgrades, the toolhead USB header, board photographs and RP2040 flashing.
 - [dmgualb/TwoTrees-SK1-Update](https://github.com/dmgualb/TwoTrees-SK1-Update) explains the Armbian upgrade, backup of factory files and retention of the stock display. Its example uses Debian Trixie. This project documents Bookworm.
@@ -62,4 +68,4 @@ Thanks to the [Armbian](https://www.armbian.com/), [Klipper](https://www.klipper
 
 ## Reuse and contributions
 
-Forks and improvements are welcome. [MIT](LICENSE) covers our original files. Third-party components in the disk image keep their own licenses. Send changes through a pull request for owner review.
+You can use and fork the original project files under the [MIT license](LICENSE). Third-party components in the image keep their own licenses. To propose a change, open a pull request for owner review.

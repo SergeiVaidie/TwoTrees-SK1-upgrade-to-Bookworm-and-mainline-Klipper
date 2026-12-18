@@ -1,16 +1,16 @@
 # Installation and first boot
 
-Read the [hardware precautions](../DISCLAIMER.md) first. The [printable guide](Installation-Guide.pdf) covers a Bookworm candidate for the RK3328 MKSPI host. Check your board and existing firmware before choosing a procedure.
+Read the [hardware precautions](../DISCLAIMER.md) first. The [printable guide](Installation-Guide.pdf) covers the Bookworm image for the RK3328 MKSPI host. Check your board and existing firmware before choosing a procedure.
 
 ## Before removing the original card
 
 Keep the original eMMC as your rollback option. Save your own printer.cfg, MCU_ID.cfg, MKS_THR.cfg, custom macros, display files and calibration separately. Record the controller firmware versions and whether the STM32 boots directly or uses a secondary loader.
 
-The candidate targets a spare eMMC with at least 7,818,182,656 bytes. Check the motherboard revision and preserve your existing configuration.
+Use a spare eMMC with at least 7,818,182,656 bytes.
 
 ## Write and connect
 
-1. Download the .img.gz and SHA256SUMS.txt from [GitHub Releases](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases). Verify the compressed file, decompress it, and verify the raw image as shown in the printable guide.
+1. Download the `.img.gz` file and `SHA256SUMS.txt` from the [v1.0-rc2 release](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/tag/v1.0-rc2). Verify the compressed file, decompress it, and verify the raw image as shown in the printable guide.
 2. Write the extracted image to the entire spare eMMC using a disk imager with verification. Check the destination twice. This erases the selected device.
 3. Eject the reader. With the printer unplugged, install the spare module. Start on an isolated Ethernet network and find the DHCP address on the display or router.
 4. Log in locally over SSH as `mks` with the initial password `makerbase`. Run `passwd` and `sudo passwd root` to set two distinct passwords. Direct root SSH is disabled in rc2. Review root SSH access, [Moonraker authorization](https://moonraker.readthedocs.io/en/latest/configuration/#authorization) and any remote services before moving to a shared network. The reference setup enables Moonraker-Obico. Disable it if unused.
