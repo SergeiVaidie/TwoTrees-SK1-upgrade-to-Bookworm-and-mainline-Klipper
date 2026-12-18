@@ -24,13 +24,15 @@ sudo apt update
 sudo apt install dfu-util usbutils binutils-arm-none-eabi
 ```
 
-### Use the two buttons on the mainboard
+### Enter DFU mode
 
-**Use STM32 RESET. H-RST restarts the Linux computer.** Only use clearly marked buttons you can reach safely. Stay clear of exposed mains wiring.
+On the SK1 mainboard, look for **BOOT0**. You’ll see two exposed contacts where a button would fit.
 
-1. Press and hold **BOOT0**.
-2. While holding BOOT0, briefly press and release **RESET**.
-3. Release BOOT0. Leave the Linux computer running.
+**Use STM32 RESET. H-RST restarts the Linux computer.** Stay clear of exposed mains wiring. Stop if you cannot safely reach and identify both contacts.
+
+1. Short the two **BOOT0** contacts together. Avoid touching nearby pads.
+2. Keep the contacts shorted while you press and release **STM32 RESET**.
+3. Remove the short from **BOOT0**. Leave the Linux computer running.
 
 ### Check that the board is ready
 
@@ -175,7 +177,7 @@ sudo cmp out/klipper.bin out/readback.bin && echo "Flash verified"
 
 ### 4.4 Restart the board
 
-Release BOOT0 and briefly press STM32 RESET. Wait a few seconds, then check USB.
+Make sure the BOOT0 contacts are no longer shorted. Briefly press STM32 RESET. Wait a few seconds, then check USB.
 
 ```bash
 lsusb -d 1d50:614e
@@ -197,9 +199,9 @@ Open Fluidd. Confirm the printer is Ready and both cold temperatures look reason
 
 | What you see | What to check |
 |---|---|
-| STM32 missing from lsusb | Check power and internal USB. Repeat BOOT0 and RESET. |
+| STM32 missing from lsusb | Check power and internal USB. Repeat step 1. |
 | 0483:df11 | The board is in DFU mode, ready for a firmware transfer. |
-| Still in DFU after reset | Release BOOT0 and tap STM32 RESET again. |
+| Still in DFU after reset | Remove any short across BOOT0, then tap STM32 RESET. |
 | No USB after flashing | Recheck the start address, 8 MHz crystal and PA11/PA12. |
 | Files differ | Stop. Check power, serial number and file size. Read again. |
 | USB present, Klipper offline | Check the actual USB path in MCU_ID.cfg and the log below. |
