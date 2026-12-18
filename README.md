@@ -38,6 +38,8 @@ Save both files in the same folder. The GitHub source ZIP contains the documenta
 
 ![SK1 host and controller connections](images/sk1-connections.svg)
 
+[View the mainboard, THR toolhead and debug header pinouts](docs/Pinouts.md)
+
 The eMMC holds the operating system. The STM32 mainboard and RP2040 toolhead each run their own firmware. Installing the image leaves both controllers unchanged. If Klipper reports a firmware mismatch, identify the affected controller before flashing.
 
 ## How touchscreen networking works

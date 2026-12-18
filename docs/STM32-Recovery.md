@@ -26,6 +26,8 @@ sudo apt install dfu-util usbutils binutils-arm-none-eabi
 
 ### Enter DFU mode
 
+[Locate BOOT0 and RESET on the mainboard diagram](Pinouts.md#t1-v10-mainboard).
+
 On the SK1 mainboard, look for **BOOT0**. You’ll see two exposed contacts where a button would fit.
 
 **Use STM32 RESET. H-RST restarts the Linux computer.** Stay clear of exposed mains wiring. Stop if you cannot safely reach and identify both contacts.
