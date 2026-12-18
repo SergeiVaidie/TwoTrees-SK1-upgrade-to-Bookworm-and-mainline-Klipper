@@ -10,10 +10,10 @@ Use a spare eMMC with at least 7,818,182,656 bytes.
 
 ## Write and connect
 
-1. Download the `.img.gz` file and `SHA256SUMS.txt` from the [v1.0-rc2 release](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/tag/v1.0-rc2). Verify the compressed file, decompress it, and verify the raw image as shown in the printable guide.
+1. Download the `.img.gz` file and `SHA256SUMS.txt` from the [v1.0-rc2.1 release](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/tag/v1.0-rc2.1). Follow the [checksum and decompression steps](../README.md#install-on-a-spare-emmc) for this version.
 2. Write the extracted image to the entire spare eMMC using a disk imager with verification. Check the destination twice. This erases the selected device.
 3. Eject the reader. With the printer unplugged, install the spare module. Start on an isolated Ethernet network and find the DHCP address on the display or router.
-4. Log in locally over SSH as `mks` with the initial password `makerbase`. Run `passwd` and `sudo passwd root` to set two distinct passwords. Direct root SSH is disabled in rc2. Review root SSH access, [Moonraker authorization](https://moonraker.readthedocs.io/en/latest/configuration/#authorization) and any remote services before moving to a shared network. The reference setup enables Moonraker-Obico. Disable it if unused.
+4. Log in locally over SSH as `mks` with the initial password `makerbase`. Run `passwd` and `sudo passwd root` to set two distinct passwords. Direct root SSH is disabled. Review root SSH access, [Moonraker authorization](https://moonraker.readthedocs.io/en/latest/configuration/#authorization) and any remote services before moving to a shared network. The reference setup enables Moonraker-Obico. Disable it if unused.
 5. The default Wi-Fi country is RS. Before using the radio outside Serbia, edit the country line in `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` over Ethernet, then reboot. See [networking](Networking.md).
 
 ## Controller checks
