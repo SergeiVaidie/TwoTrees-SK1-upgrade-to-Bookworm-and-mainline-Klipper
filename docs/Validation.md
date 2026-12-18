@@ -1,15 +1,22 @@
-# Validation log and acceptance checklist
+# What we tested on the TwoTrees SK1
 
-| Evidence | Result |
+We tested the Bookworm upgrade on a physical SK1, including a second eMMC flashed from the reference image. The table separates those printer tests from the checks performed when packaging v1.0-rc2.
+
+| Test | Result |
 |---|---|
-| Reference printer | Boot, screen, Wi-Fi setup without Ethernet, automatic reconnect, password change and second network reported working |
-| Wired networking | eth0 and wlan0 received addresses together. Ethernet was reported working |
-| Second eMMC with reference software | Full write readback matched the image. Printer operation confirmed |
-| Public release candidate | Filesystem and archive integrity verified. First boot and physical acceptance pending. |
-| STM32 DFU report | Direct-boot build, ROM detection, 256 KiB geometry and binary-length readback observed. Final comparison and complete reinitialization pending |
-| Restore procedure | Command flow tested against simulated files. No hardware restore result recorded |
+| Second eMMC | Full readback matched the source image. The SK1 booted from the card and operated normally. |
+| Original touchscreen | Joined Wi-Fi with Ethernet disconnected, changed the password and switched to another network. |
+| Restart | The printer reconnected automatically to its saved Wi-Fi network. |
+| Ethernet | Wired access worked. Ethernet and Wi-Fi received IP addresses at the same time. |
+| Public rc2 package | The filesystem passed its integrity check. The decompressed image matched the build hash. The uploaded image and checksum file matched their local copies. |
 
-## Record per printer
+The printer tests preceded the final rc2 packaging changes. A separate boot test of that exact archive has not been recorded.
+
+## Separate controller recovery tests
+
+The [STM32 DFU procedure](STM32-Recovery.md) covers recovery as well as normal updates. The recovery session confirmed ROM detection, flash layout, the direct-boot build and readback of the firmware length. The final byte comparison and return to normal USB operation were not recorded in that session. The backup restore commands were tested with simulated files.
+
+## Checks for your printer
 
 - [ ] Confirm the board revision, display version, bootloader layout and wiring.
 - [ ] Verify the disk image, spare eMMC and recovery copy. Retain your own calibration.
