@@ -1,246 +1,242 @@
-# TwoTrees SK1 • STM32 DFU firmware update and recovery
+# TwoTrees SK1 • STM32 firmware update and recovery
 
-## 1. Identify the board and enter DFU
+## 1. Put the mainboard in USB update mode
 
-Use this procedure for a normal Klipper update or when the mainboard disappears from USB after a bad flash. It applies to the confirmed direct-boot TwoTrees T1 V1.0, a customized MKS SKIPR Mini with STM32F401xC, 256 KiB flash, 8 MHz crystal and internal USB on PA11/PA12. Check the revision, MCU marking and existing boot scheme before proceeding.
+Use this guide to update Klipper on the mainboard or recover it when its normal USB connection disappears. The printer’s Linux computer does the flashing. You do not need to remove the eMMC or connect a second USB cable.
 
-**Stop if the boot scheme is unknown.** The STM32 factory loader lives in system memory. A separate microSD or other flash-resident loader can occupy the beginning of internal flash. A write at 0x08000000 can destroy that loader. Selecting an offset changes the application link address and does not install a loader.
+**Check the board first.** These steps are for the TwoTrees T1 V1.0 with an STM32F401xC, 256 KiB of flash and Klipper set to “No bootloader”. If your board uses a separate bootloader for microSD updates or you are unsure, stop before writing.
 
-| Klipper selection | Application address |
-|---|---|
-| No bootloader • this guide | 0x08000000 |
-| 32 KiB offset | 0x08008000 |
-| 48 KiB offset | 0x0800C000 |
+For the RP2040 toolhead, use the separate THR guide on page 6 of [the firmware PDF](SK1-Firmware.pdf). Leave its cable and firmware alone during this procedure.
 
-The reported USB loss followed a 32 KiB build. An address mismatch is plausible but unconfirmed. Leave the Device Tree, eMMC image and THR firmware alone. The MKS THR V1.2 uses a separate RP2040 procedure.
+### Connect to the printer
 
-### Prepare the integrated Linux host
-
-SSH to the RK3328 Armbian host as `mks`. Run `bash` and keep that shell open throughout. Run one block at a time. Stop on errors. Use stable power, an idle printer and cold, disabled heaters. Never reach near exposed mains or bridge pins. Use only positively identified, safely accessible controls.
+Finish any print, switch off the heaters and let the printer cool. Open an SSH session as `mks`. Keep the same terminal open through step 4. Run one command at a time and stop if a command fails.
 
 ```bash
-cd ~/klipper
+sudo systemctl stop klipper
 dfu-util --version
 ```
 
-The reference setup uses dfu-util 0.11 and an existing Klipper toolchain. Install missing utilities only if needed.
+If the tools are missing, install them on the printer. The reference build uses dfu-util 0.11.
 
 ```bash
 sudo apt update
 sudo apt install dfu-util usbutils binutils-arm-none-eabi
 ```
 
+### Use the two buttons on the mainboard
+
+**Use STM32 RESET. H-RST restarts the Linux computer.** Only use clearly marked buttons you can reach safely. Stay clear of exposed mains wiring.
+
+1. Press and hold **BOOT0**.
+2. While holding BOOT0, briefly press and release **RESET**.
+3. Release BOOT0. Leave the Linux computer running.
+
+### Check that the board is ready
+
 ```bash
-sudo systemctl stop klipper
-```
-
-### Use BOOT0 and STM32 RESET
-
-Hold BOOT0, briefly press and release STM32 RESET, then release BOOT0. Keep Linux running. H-RST resets the host. Do not press it. Optionally watch `sudo dmesg -wH` in another SSH window.
-
-```bash
-lsusb
+lsusb -d 0483:df11
 sudo dfu-util -l
 ```
 
-Expect `0483:df11` (STM32 BOOTLOADER). If absent, skip to troubleshooting. A missing Klipper serial port is normal while DFU is active.
+Look for `0483:df11 STM32 BOOTLOADER`. This is the STM32’s built-in update mode, called DFU. The normal Klipper serial port disappears while DFU is active. If no STM32 appears, see step 5.
 
-## 2. Select the MCU and preserve flash
+## 2. Back up the current firmware
 
-Find the line for `0483:df11`, alternate 0, in the listing. Check the entire internal flash layout. It must match these four 16 KiB sectors, one 64 KiB sector and one 128 KiB sector.
+### Find your board’s serial number
+
+In the output of `sudo dfu-util -l`, find the line with `0483:df11`, `alt=0` and this flash layout.
 
 ```text
 @Internal Flash /0x08000000/04*016Kg,01*064Kg,01*128Kg
 ```
 
-Copy only the value inside `serial="..."` from that line. This is the DFU serial of the connected board. It differs from the Klipper device path. Never reuse a sample serial. Disconnect unrelated DFU boards first. If the target is ambiguous or the layout differs, stop.
+Copy the characters between the quotes after `serial=` on that line. In every command below, replace `YOUR_SERIAL` with those characters. The serial is different on each printer.
+
+**Stop if the layout differs or you cannot identify the board.** Disconnect any unrelated DFU devices before proceeding.
+
+### Save a copy before changing anything
+
+These commands create a new folder in your home directory. Write down the path printed by `pwd` so you can find the backup later.
 
 ```bash
-read -r -p "DFU serial from alt=0: " DFU
-dfu() {
-  sudo dfu-util -d ,0483:df11 -S "${DFU:?Missing DFU serial}" -a 0 "$@"
-}
-dfu -l
-```
-
-Confirm the selected board again. The leading comma restricts matching to DFU mode.
-
-| Option | Meaning from the host |
-|---|---|
-| -S | Select this board by its DFU serial |
-| -a 0 | Select verified internal flash |
-| -U | Read from MCU into a file |
-| -D | Write a file to the MCU |
-| -s | Set the flash address and optional read length |
-
-### Read all 262144 bytes before writing
-
-Use a new private directory for every attempt. Keep the printed path. The file records the current state, which might already be broken.
-
-```bash
-umask 077
-work=$(mktemp -d "$HOME/sk1-dfu.XXXXXXXX")
-cd "${work:?No backup directory}"
+cd ~
+mkdir -p ~/sk1-backups
+cd "$(mktemp -d ~/sk1-backups/backup.XXXXXXXX)"
 pwd
-dfu -s 0x08000000:262144 -U stm32-full.bin &&
-  sudo chown "$(id -u):$(id -g)" stm32-full.bin
-stat -c '%s bytes' stm32-full.bin
-test "$(stat -c %s stm32-full.bin)" = 262144 &&
-  sha256sum stm32-full.bin > stm32-full.bin.sha256 &&
-  sha256sum -c stm32-full.bin.sha256
 ```
 
-**Require 262144 bytes and OK.** Preserve the binary and checksum off the printer with its board identity. A checksum confirms file integrity only. If the read fails or protection is reported, stop. Do not unprotect, mass erase or change option bytes.
+Read all 256 KiB of internal flash. This saves what is on the board now, even if it is faulty. Keep any earlier working backup.
 
-For a normal update continue to section 3. To restore a previously proven backup instead, go directly to section 5 after saving the current state.
+```bash
+sudo dfu-util -d 0483:df11 -S YOUR_SERIAL -a 0 -s 0x08000000:262144 -U stm32-full.bin
+```
 
-## 3. Build and inspect direct-boot Klipper
+### Check the backup
 
-Use the installed Klipper revision so the host and MCU builds match. Preserve any existing build profile. The image also includes `~/klipper-kconfigs/mcu.config` as a reference. Never use the THR profile for the STM32.
+```bash
+sudo chown mks stm32-full.bin
+stat -c '%s bytes' stm32-full.bin
+```
+
+The result must be **262144 bytes**. If it matches, create and check the checksum.
+
+```bash
+sudo sha256sum stm32-full.bin > stm32-full.bin.sha256
+sudo sha256sum -c stm32-full.bin.sha256
+```
+
+Expect `stm32-full.bin: OK`. Save both files off the printer. For a normal update, continue to step 3. To restore an older working backup, go to step 5.
+
+**If the read fails, stop.** Do not disable read protection, erase the chip or change its option bytes.
+
+## 3. Build the new firmware
+
+### Open Klipper’s configuration menu
+
+Build from the version of Klipper already installed on the printer. If you also build firmware for the toolhead, make sure the menu is set for the STM32.
 
 ```bash
 cd ~/klipper
-if test -f .config; then cp .config "$work/previous.config"; fi
 make menuconfig
 ```
 
-| Menu item | Selection |
+| Menu item | Select |
 |---|---|
-| Extra low-level options | Enabled |
-| Architecture and processor | STMicroelectronics STM32 / STM32F401 |
+| Extra low-level configuration options | Enabled |
+| Micro-controller architecture | STMicroelectronics STM32 |
+| Processor model | STM32F401 |
 | Bootloader offset | No bootloader |
 | Clock reference | 8 MHz crystal |
-| Communication | USB on PA11/PA12 |
+| Communication interface | USB on PA11/PA12 |
 
-Save and exit. Inspect the generated settings before compiling.
+Press **Q** and save when prompted.
 
-```bash
-grep -E '^CONFIG_.*(MCU=|FLASH|USB|CLOCK_REF)' .config
-```
-
-Check these values. The leading zero in 0x08000000 is optional.
-
-```text
-CONFIG_MCU="stm32f401xc"
-CONFIG_FLASH_SIZE=0x40000
-CONFIG_FLASH_BOOT_ADDRESS=0x8000000
-CONFIG_FLASH_APPLICATION_ADDRESS=0x8000000
-CONFIG_STM32_FLASH_START_0000=y
-CONFIG_CLOCK_REF_FREQ=8000000
-CONFIG_STM32_USB_PA11_PA12=y
-CONFIG_USBSERIAL=y
-```
-
-### Check the binary and ELF together
+### Compile and check the result
 
 ```bash
-make clean && make -j4
+make clean
+make -j4
 ls -lh out/klipper.bin
 arm-none-eabi-objdump -h out/klipper.elf
-bin="$HOME/klipper/out/klipper.bin"
-n=$(stat -c %s "$bin")
-printf 'Binary length: %s bytes\n' "$n"
 ```
 
-**Do not write unless .text has VMA and LMA 08000000.** Check that the binary is nonempty and fits 262144 bytes. A previous build was 46272 bytes. The size can change. A .data runtime address in RAM is expected. Do not use the .data address for flashing.
+Look for the row named `.text`. Both address columns, VMA and LMA, must show `08000000`. The Size column can differ.
+
+```text
+Idx Name    Size       VMA        LMA
+  0 .text   0000b48a   08000000   08000000
+```
+
+**If either address differs, do not flash.** Return to the menu, select No bootloader, save and rebuild.
+
+### Why the address matters
+
+The tested board starts Klipper at `0x08000000`. Choosing a bootloader offset moves the expected start of Klipper. It does not install a bootloader. A mismatch can make the board disappear from normal USB detection.
+
+| If you see | Check this menu setting |
+|---|---|
+| 08000000 | No bootloader, correct for this guide |
+| 08008000 | 32 KiB offset, stop and rebuild |
+| 0800C000 | 48 KiB offset, stop and rebuild |
 
 ## 4. Write, compare and restart
 
-**Destructive write.** This replaces application flash beginning at 0x08000000, including any secondary loader there. Confirm direct boot, the correct target, a saved full backup and the ELF checks first. Keep power stable. Use the same Bash session as sections 2 and 3.
+### 4.1 Check the target
 
 ```bash
-dfu -l
+cd ~/klipper
+sudo dfu-util -l
 ```
 
-Confirm the DFU serial and internal flash again. Run the next command only for the intended board. Omit `:leave` so you can verify before rebooting.
+Confirm the serial from step 2 and the `alt=0` internal flash entry. Replace `YOUR_SERIAL` in both commands below. Keep power connected until verification finishes.
+
+**This write replaces firmware at 0x08000000 and can erase a separate bootloader.** Continue only with a verified backup and the step 3 address check.
+
+### 4.2 Flash the new firmware
 
 ```bash
-(cd "$work" && sha256sum -c stm32-full.bin.sha256) &&
-  test "$n" -gt 0 && test "$n" -le 262144 &&
-  arm-none-eabi-objdump -h out/klipper.elf |
-    awk '$2==".text" && $4=="08000000" && $5=="08000000" {ok=1}
-         END {exit !ok}' &&
-  dfu -s 0x08000000 -D "$bin"
+sudo dfu-util -d 0483:df11 -S YOUR_SERIAL -a 0 -s 0x08000000 -D out/klipper.bin
 ```
 
-### Read back the actual binary length
+Wait for the download to finish without errors. Leave the board in DFU mode. Do not reset it yet.
+
+### 4.3 Read it back and compare
+
+The first command measures your actual firmware file. The second reads that many bytes from the STM32.
 
 ```bash
-checkfile=$(mktemp -d "$work/check.XXXXXXXX")/readback.bin
-dfu -s "0x08000000:$n" -U "$checkfile" &&
-  sudo cmp "$bin" "$checkfile" && echo "FLASH VERIFICATION PASSED"
+size=$(stat -c %s out/klipper.bin)
+sudo dfu-util -d 0483:df11 -S YOUR_SERIAL -a 0 -s "0x08000000:$size" -U out/readback.bin
+sudo cmp out/klipper.bin out/readback.bin && echo "Flash verified"
 ```
 
-**Require the PASS message.** A completed upload alone does not prove equality. On failure, keep the board in DFU, preserve both files and investigate before resetting. See section 5.
+**Reset only if you see “Flash verified”.** If you see an error or the files differ, stop and check step 5.
 
-### Return to normal USB operation
+### 4.4 Restart the board
 
-After a verified write or verified restore, release BOOT0 and tap STM32 RESET. Alternatively, shut down Linux cleanly and power-cycle the printer. Reconnect SSH if necessary. Allow USB to settle.
+Release BOOT0 and briefly press STM32 RESET. Wait a few seconds, then check USB.
 
 ```bash
-lsusb
+lsusb -d 1d50:614e
 ls -l /dev/serial/by-id/
-sudo dmesg | grep -Ei 'stm32|ttyACM|df11|614e'
 ```
 
-Expect `1d50:614e` and a path like `/dev/serial/by-id/usb-Klipper_stm32f401xc_<ID>-if00`. In `~/printer_data/config/MCU_ID.cfg`, set the [mcu] serial entry to the actual path. Leave the THR UART alone. After a host reboot, Klipper may already be running.
+Find the entry containing `Klipper_stm32f401xc`. If the path differs from the one in `~/printer_data/config/MCU_ID.cfg`, update the `serial` line under `[mcu]` and save.
 
 ```bash
 sudo systemctl restart klipper
 sudo systemctl status klipper --no-pager
-tail -F ~/printer_data/logs/klippy.log
 ```
 
-Confirm fresh main MCU identification and initialization, no connection errors and Ready in Fluidd. Check stable cold temperatures before heating. Press Ctrl+C to exit the log viewer.
+Open Fluidd. Confirm the printer is Ready and both cold temperatures look reasonable before enabling any heater. If it is Ready, you are finished.
 
-## 5. Restore a known-good backup
+## 5. Troubleshoot or restore a backup
 
-**Recovery only.** This overwrites all 256 KiB. Use a proven full dump from this same board and its original checksum. A dump taken after USB failed may contain the fault. Never use an unverified backup bundled with a generic image. Repeat sections 1 and 2 for a new session. Skip the regular firmware write.
+### If something went wrong
 
-Place the known-good pair in a separate directory as `stm32-full.bin` and `stm32-full.bin.sha256`. Enter its absolute directory below. Check that the checksum file names exactly that binary and verify the board identity and DFU listing again.
-
-```bash
-read -r -p "Known-good backup directory: " good
-cd "${good:?Missing backup directory}"
-dfu -l
-stat -c '%s bytes' stm32-full.bin
-sha256sum -c stm32-full.bin.sha256
-```
-
-Only after matching the board, 262144 bytes and a valid checksum, run this full restore.
-
-```bash
-test "$(stat -c %s stm32-full.bin)" = 262144 &&
-  test "$(sha256sum stm32-full.bin)" = "$(cat stm32-full.bin.sha256)" &&
-  dfu -s 0x08000000 -D stm32-full.bin
-```
-
-```bash
-restored=$(mktemp -d "$work/restore.XXXXXXXX")/readback.bin
-dfu -s 0x08000000:262144 -U "$restored" &&
-  sudo cmp stm32-full.bin "$restored" && echo "RESTORE VERIFIED"
-```
-
-Only after RESTORE VERIFIED, follow the normal USB restart steps in section 4. The original firmware may require its original compatible host software.
-
-### Troubleshooting
-
-| Symptom | Next check |
+| What you see | What to check |
 |---|---|
-| Absent from lsusb | Check power, internal USB and BOOT0 plus STM32 RESET. |
-| 0483:df11 visible | DFU is active. Check serial and alt 0. |
-| Stays in DFU after reset | Release BOOT0. Check boot selection and reset again. |
-| No USB after writing | Recheck .text, offset, 8 MHz crystal and PA11/PA12. |
-| Comparison fails | Stop. Check target, length, power and flash integrity. |
-| USB works, Klipper fails | Check actual by-id path, MCU_ID.cfg and fresh logs. |
-| MKS_THR timeout | Check ttyS0, 250000 baud and harness separately. |
-| Read protection | Stop. Preserve contents. Do not unlock or erase. |
+| STM32 missing from lsusb | Check power and internal USB. Repeat BOOT0 and RESET. |
+| 0483:df11 | The board is in DFU mode, ready for a firmware transfer. |
+| Still in DFU after reset | Release BOOT0 and tap STM32 RESET again. |
+| No USB after flashing | Recheck the start address, 8 MHz crystal and PA11/PA12. |
+| Files differ | Stop. Check power, serial number and file size. Read again. |
+| USB present, Klipper offline | Check the actual USB path in MCU_ID.cfg and the log below. |
+| MKS_THR timeout | Check the toolhead cable and /dev/ttyS0 at 250000 baud. |
+| Read protection | Stop. Do not unlock or erase the chip. |
 
-### Evidence and references
+```bash
+tail -n 50 ~/printer_data/logs/klippy.log
+```
 
-Confirmed in the reported session: hardware DFU, 256 KiB layout, direct-boot build, ELF address, 46272-byte readback and host reboot. Still unconfirmed: byte equality, normal USB return and successful MCU initialization. The full restore is a documented fallback, not a reported test.
+### Restore only if you need to go back
+
+**This overwrites all 256 KiB.** Use a known-good backup from this exact board. If you already verified the new firmware and the printer works, skip this section.
+
+Repeat steps 1 and 2 to enter DFU and save the current state. Then open the folder containing your earlier working backup. Replace `backup.XXXXXXXX` with the actual folder name you recorded.
+
+```bash
+cd ~/sk1-backups/backup.XXXXXXXX
+stat -c '%s bytes' stm32-full.bin
+sudo sha256sum -c stm32-full.bin.sha256
+```
+
+Stop unless you see **262144 bytes** and **OK**. Replace `YOUR_SERIAL` with the current board’s DFU serial. Write the backup, read it back and compare.
+
+```bash
+sudo dfu-util -d 0483:df11 -S YOUR_SERIAL -a 0 -s 0x08000000 -D stm32-full.bin
+sudo dfu-util -d 0483:df11 -S YOUR_SERIAL -a 0 -s 0x08000000:262144 -U restored.bin
+sudo cmp stm32-full.bin restored.bin && echo "Restore verified"
+```
+
+After “Restore verified”, follow step 4.4. The original firmware may require its matching Linux software.
+
+### What the options mean
+
+`-U` reads from the board. `-D` writes to it. `-S` selects the board by serial number. `-a 0` selects internal flash on the verified board.
 
 - [Klipper installation](https://www.klipper3d.org/Installation.html)
 - [Klipper bootloaders](https://www.klipper3d.org/Bootloaders.html)
 - [dfu-util manual](https://dfu-util.sourceforge.net/dfu-util.1.html)
-- [ST AN2606 system memory boot modes](https://www.st.com/resource/en/application_note/an2606-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf)
+- [ST AN2606](https://www.st.com/resource/en/application_note/an2606-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf)
