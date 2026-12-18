@@ -1,5 +1,9 @@
 # Changes
 
+## v1.0-rc2.1 • Touchscreen calibration
+
+- Turn off nozzle heating when input shaper calibration starts to avoid the MKS_THR “Timer too close” shutdown seen on the SK1. [Update an existing installation in Fluidd](docs/Shaper-Calibration.md).
+
 ## v1.0-rc2 • Public prerelease
 
 - Removed the local STM32 flash dump and Git reflogs from the distribution copy. Direct root SSH login is disabled. The mks login is unchanged.

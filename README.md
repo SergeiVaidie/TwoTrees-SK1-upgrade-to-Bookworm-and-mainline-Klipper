@@ -4,13 +4,13 @@ Run Debian 12, Klipper, Moonraker and Fluidd on the TwoTrees SK1 while keeping t
 
 **Tested on a physical SK1.** We flashed a second eMMC, installed it in the printer and confirmed that it booted and operated correctly. We also tested the touchscreen, Ethernet and Wi-Fi. The printer reconnected after a restart and let us change the Wi-Fi password and switch networks from the screen.
 
-## Download v1.0-rc2
+## Download v1.0-rc2.1
 
-**[Download the eMMC image (1.88 GB)](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/download/v1.0-rc2/SK1-Armbian-Bookworm-v1.0-rc2.img.gz)** · [SHA256SUMS.txt](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/download/v1.0-rc2/SHA256SUMS.txt) · [Prerelease notes](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/tag/v1.0-rc2)
+**[Download the eMMC image (1.88 GB)](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/download/v1.0-rc2.1/SK1-Armbian-Bookworm-v1.0-rc2.1.img.gz)** · [SHA256SUMS.txt](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/download/v1.0-rc2.1/SHA256SUMS.txt) · [Prerelease notes](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases/tag/v1.0-rc2.1)
 
 Save both files in the same folder. The GitHub source ZIP contains the documentation and examples. To flash the printer, use the `.img.gz` download above.
 
-The public rc2 image was packaged after the printer tests. We removed local logs and a firmware backup, disabled direct root SSH login, and verified the filesystem and download checksums. See [what we tested](docs/Validation.md).
+**Already running rc2?** [Add the calibration fix in Fluidd](docs/Shaper-Calibration.md) without reflashing your eMMC. The fix is included in rc2.1.
 
 ## Install on a spare eMMC
 
@@ -18,7 +18,7 @@ The public rc2 image was packaged after the printer tests. We removed local logs
 2. On Linux, open a terminal in the download folder. Run the checksum check first. Decompression starts only if it passes.
 
    ```sh
-   sha256sum -c SHA256SUMS.txt && gzip -dk SK1-Armbian-Bookworm-v1.0-rc2.img.gz
+   sha256sum -c SHA256SUMS.txt && gzip -dk SK1-Armbian-Bookworm-v1.0-rc2.1.img.gz
    ```
 
 3. Write the extracted `.img` to the entire spare eMMC with a disk imager. Verify the write, eject the reader and disconnect printer power before installing the module.

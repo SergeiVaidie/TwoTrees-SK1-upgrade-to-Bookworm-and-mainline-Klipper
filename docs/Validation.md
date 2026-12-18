@@ -1,6 +1,6 @@
 # What we tested on the TwoTrees SK1
 
-We tested the Bookworm upgrade on a physical SK1, including a second eMMC flashed from the reference image. The table separates those printer tests from the checks performed when packaging v1.0-rc2.
+We tested the Bookworm upgrade on a physical SK1, including a second eMMC flashed from the reference image. The table separates those printer tests from the checks performed when packaging the downloads.
 
 | Test | Result |
 |---|---|
@@ -9,8 +9,8 @@ We tested the Bookworm upgrade on a physical SK1, including a second eMMC flashe
 | Restart | The printer reconnected automatically to its saved Wi-Fi network. |
 | Ethernet | Wired access worked. Ethernet and Wi-Fi received IP addresses at the same time. |
 | Public rc2 package | The filesystem passed its integrity check. The decompressed image matched the build hash. The uploaded image and checksum file matched their local copies. |
-
-The printer tests preceded the final rc2 packaging changes. A separate boot test of that exact archive has not been recorded.
+| Input shaper macro | On a physical SK1, the nozzle target dropped from 140 °C to 0 °C. Both axes completed from the touchscreen. Klipper saved the results and reloaded them after restarting. |
+| Public rc2.1 package | The filesystem passed its integrity check. The decompressed image matched the build byte for byte. The packaged image has not had a separate boot test. |
 
 ## Separate controller recovery tests
 
