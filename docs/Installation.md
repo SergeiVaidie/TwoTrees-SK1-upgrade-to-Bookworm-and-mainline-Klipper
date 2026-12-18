@@ -1,12 +1,12 @@
 # Installation and first boot
 
-Read the [hardware precautions](../DISCLAIMER.md) first. The [printable guide](Installation-Guide.pdf) covers a PA0 Bookworm candidate for the RK3328 MKSPI host. Check your board and existing firmware before choosing a procedure.
+Read the [hardware precautions](../DISCLAIMER.md) first. The [printable guide](Installation-Guide.pdf) covers a Bookworm candidate for the RK3328 MKSPI host. Check your board and existing firmware before choosing a procedure.
 
 ## Before removing the original card
 
 Keep the original eMMC as your rollback option. Save your own printer.cfg, MCU_ID.cfg, MKS_THR.cfg, custom macros, display files and calibration separately. Record the controller firmware versions and whether the STM32 boots directly or uses a secondary loader.
 
-The candidate targets a spare eMMC with at least 7,818,182,656 bytes. Confirm the bed sensor is wired to PA0. A PA1 repair needs a different sensor setting. Never infer wiring from a filename alone.
+The candidate targets a spare eMMC with at least 7,818,182,656 bytes. Check the motherboard revision and preserve your existing configuration.
 
 ## Write and connect
 
