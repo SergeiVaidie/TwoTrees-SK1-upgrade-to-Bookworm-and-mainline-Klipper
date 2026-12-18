@@ -1,0 +1,8 @@
+Project	Git HEAD or release	Upstream
+klipper	9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247	https://github.com/Klipper3d/klipper
+moonraker	73e8d797660c157ba5740820bef4238c5537e731	https://github.com/Arksine/moonraker
+crowsnest	13d772b1ebd43bc872b5a676c2391d181634ae6d	https://github.com/mainsail-crew/crowsnest.git
+moonraker-obico	3b0b6ca28c260dda1ce67a46c76679bbcf73f05b	https://github.com/TheSpaghettiDetective/moonraker-obico.git
+kiauh	a42b730688b3f7053d86c1393474d130e2abfa4d	https://github.com/dw-0/kiauh.git
+fluidd-config	807175d72e3a00cdc6b5e249444a4630e1e03a55	https://github.com/fluidd-core/fluidd-config.git
+Fluidd	v1.38.2	https://github.com/fluidd-core/fluidd/tree/v1.38.2

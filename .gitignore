@@ -1,0 +1,23 @@
+# Local disk images, firmware and backups
+*.img
+*.img.*
+*.iso
+*.bin
+*.uf2
+*.hex
+*.elf
+*.zip
+*.rar
+*.tar*
+*.bak
+*.partial
+*.log
+*.db
+*.pem
+*.key
+*.nmconnection
+wpa_supplicant*.conf
+MCU_ID.cfg
+printer.cfg
+.env*
+__pycache__/

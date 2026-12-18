@@ -1,0 +1,9 @@
+# Replace the placeholder in the existing MCU_ID.cfg with the full local path.
+[mcu]
+serial: /dev/serial/by-id/REPLACE_WITH_YOUR_MAINBOARD_ID
+restart_method: command
+
+# MKS_THR.cfg on the reference machine
+[mcu MKS_THR]
+serial: /dev/ttyS0
+restart_method: command

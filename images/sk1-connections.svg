@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="208" viewBox="0 0 960 208" role="img" aria-labelledby="title description">
+<title id="title">SK1 controller connections</title>
+<desc id="description">The RK3328 Linux host connects to the mainboard over internal USB and the toolhead over UART.</desc>
+<rect width="960" height="208" rx="14" fill="#102839"/>
+<path d="M304 104 H361 V56 H644 M361 104 V152 H644" fill="none" stroke="#55d4bd" stroke-width="3"/>
+<circle cx="361" cy="104" r="5" fill="#55d4bd"/>
+<g font-family="DejaVu Sans,sans-serif" fill="#fff">
+<rect x="24" y="30" width="280" height="148" rx="9" fill="#1c4252"/>
+<g fill="#204658"><rect x="644" y="17" width="292" height="78" rx="9"/><rect x="644" y="113" width="292" height="78" rx="9"/></g>
+<g font-size="15" fill="#8af1d8" font-weight="bold"><text x="46" y="66">eMMC  /  LINUX HOST</text><text x="671" y="47">MAINBOARD</text><text x="671" y="143">TOOLHEAD</text></g>
+<g font-size="21" font-weight="bold"><text x="46" y="105">MKSPI · RK3328</text><text x="671" y="76">STM32F401xC</text><text x="671" y="172">MKS THR · RP2040</text></g>
+<g font-size="17"><text x="46" y="138">Bookworm + Klipper</text><text x="397" y="44">Internal USB</text><text x="397" y="140">UART · /dev/ttyS0</text></g></g></svg>
