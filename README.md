@@ -2,20 +2,20 @@
 
 An unofficial upgrade guide for SK1 owners who want to run Debian 12, Klipper, Moonraker and Fluidd while keeping the original Makerbase touchscreen.
 
-## Download the PA0 eMMC image
+## Download the eMMC image
 
 **[Open GitHub Releases](https://github.com/SergeiVaidie/TwoTrees-SK1-upgrade-to-Bookworm-and-mainline-Klipper/releases)** · [Installation guide](docs/Installation.md) · [Firmware guide](docs/SK1-Firmware.pdf)
 
-Choose the **v1.0-rc2** prerelease for a factory PA0 bed thermistor. Under Assets download `SK1-Armbian-Bookworm-PA0-v1.0-rc2.img.gz` and `SHA256SUMS.txt`. The source-code ZIP contains only the project files. Allow at least 10 GB free on your computer and use a spare eMMC of at least 7,818,182,656 bytes.
+Choose the **v1.0-rc2** prerelease for the SK1. Under Assets download `SK1-Armbian-Bookworm-v1.0-rc2.img.gz` and `SHA256SUMS.txt`. The source-code ZIP contains only the project files. Allow at least 10 GB free on your computer and use a spare eMMC of at least 7,818,182,656 bytes.
 
 > [!WARNING]
-> The PA0 candidate has passed offline checks only. Verify your sensor socket before using it. Start on an isolated LAN. The initial login is **mks** with password **makerbase**. Change it immediately with `passwd`, then change the root password with `sudo passwd root`. Direct root SSH login is disabled in rc2. Review Moonraker access and Obico before joining a shared network.
+> The candidate has passed offline checks only. Start on an isolated LAN. The initial login is **mks** with password **makerbase**. Change it immediately with `passwd`, then change the root password with `sudo passwd root`. Direct root SSH login is disabled in rc2. Review Moonraker access and Obico before joining a shared network.
 
 1. Verify and decompress the download on Linux in the directory containing both release assets.
 
    ```sh
    sha256sum -c SHA256SUMS.txt
-   gzip -dk SK1-Armbian-Bookworm-PA0-v1.0-rc2.img.gz
+   gzip -dk SK1-Armbian-Bookworm-v1.0-rc2.img.gz
    ```
 
 2. Stop on any error. Write the extracted `.img` to the **entire spare eMMC** with a disk imager and readback verification. Keep the original module for recovery.
@@ -46,9 +46,8 @@ On the reference printer, Wi-Fi worked at the workshop but the display could not
 | Printer software | Mainline Klipper, Moonraker, Fluidd v1.38.2 |
 | Mainboard | TwoTrees T1 V1.0, STM32F401xC over USB |
 | Toolhead | MKS THR RP2040 over UART, /dev/ttyS0 at 250000 baud |
-| Bed thermistor | PA0 on standard wiring. The repaired test unit uses PA1. |
 
-**Validation status.** The repaired PA1 printer passed touchscreen, Wi-Fi switching, reboot and Ethernet tests. The PA0 candidate passed offline checks only. The separate STM32 recovery report still needs a confirmed byte comparison and successful controller initialization. See the [test checklist](docs/Validation.md).
+**Validation status.** The reference printer passed touchscreen, Wi-Fi switching, reboot and Ethernet tests. The candidate passed offline checks only. The separate STM32 recovery report still needs a confirmed byte comparison and successful controller initialization. See the [test checklist](docs/Validation.md).
 
 ## Credits and further reading
 

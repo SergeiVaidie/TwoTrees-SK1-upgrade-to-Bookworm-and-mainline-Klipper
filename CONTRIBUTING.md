@@ -4,7 +4,7 @@ Anyone can use, fork and adapt the original materials under the [MIT license](LI
 
 ## What makes a report useful
 
-- Give the motherboard and display revisions, image version and bed thermistor input.
+- Give the motherboard and display revisions, image version and relevant hardware details.
 - Describe the expected behaviour, what you observed and the smallest set of steps that reproduces it.
 - Distinguish bench tests from simulation and offline review. Include the rollback path for hardware changes.
 - Redact passwords, SSIDs, MAC addresses, serials, API keys, tokens, logs with private paths and camera links. Never attach an eMMC dump or your own flash backup.

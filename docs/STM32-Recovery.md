@@ -96,7 +96,7 @@ For a normal update continue to section 3. To restore a previously proven backup
 
 ## 3. Build and inspect direct-boot Klipper
 
-Use the installed Klipper revision so the host and MCU builds match. Preserve any existing build profile. The PA0 image also includes `~/klipper-kconfigs/mcu.config` as a reference. Never use the THR profile for the STM32.
+Use the installed Klipper revision so the host and MCU builds match. Preserve any existing build profile. The image also includes `~/klipper-kconfigs/mcu.config` as a reference. Never use the THR profile for the STM32.
 
 ```bash
 cd ~/klipper
